@@ -26,6 +26,21 @@ output to that contract. `forecast_engine.py` is only an optional synthetic refe
 - **1-click Export PDF Snapshot** via the browser print dialog and print stylesheet.
 - Header title, desk, cycle names and scenario labels are configurable from the JSON.
 
+## Print Ready & light PDF (Save as PDF)
+
+The dashboard opens in the dark theme. To get a light-background PDF:
+
+1. *(Optional preview)* Click **Print Ready** (top right, next to **Export PDF Snapshot**). The screen
+   switches to a light, print-friendly theme with the same layout and numbers; the button label changes to
+   **Dark Theme**, and clicking it returns to the dark theme.
+2. Click **Export PDF Snapshot** (or press Ctrl+P / Cmd+P).
+3. In the browser print dialog, set **Destination** to **Save as PDF** and click **Save**.
+   Keep **Background graphics** enabled so the light card and heatmap colours are kept.
+
+The PDF always uses the light palette, whether or not **Print Ready** was clicked: the print stylesheet
+applies the light colours, and the charts are re-coloured to the light palette just before printing and
+restored afterwards. Everything stays offline.
+
 ## Architecture (decoupled visual layer)
 
 ```

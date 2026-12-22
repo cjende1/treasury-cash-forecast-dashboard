@@ -166,6 +166,7 @@ function buildControls(){
   $('slStress').oninput = function(){ S.stress = Number(this.value); render(); };
   $('btnReset').onclick = function(){ S.delay=false; S.pause=false; S.stress=0; $('slStress').value = 0; render(); };
   $('btnPdf').onclick = function(){ window.print(); };
+  if ($('btnPrintReady')) $('btnPrintReady').onclick = function(){ setPrintReady(!LIGHT); };
 }
 function syncControls(){
   document.querySelectorAll('[data-e]').forEach(function(b){ b.classList.toggle('on', b.dataset.e===S.entity); });
@@ -242,6 +243,127 @@ function kpis(v){
 
 // ---------------------------------------------------------------- charts
 var charts = {};
+
+// ---------------------------------------------------------------- Print Ready (light theme)
+// The dark theme stays the default on screen. "Print Ready" switches the screen to a light,
+// print-friendly palette so the PDF can be previewed; clicking again ("Dark Theme") returns.
+// Printing / Save as PDF always uses the light palette (see beforeprint / afterprint below).
+var LIGHT = false;        // Print Ready toggled on (screen)
+var PRINT_LIGHT = false;  // temporarily light while the browser print dialog / PDF export runs
+function lightNow(){ return LIGHT || PRINT_LIGHT; }
+
+var LIGHT_COLORS = {
+  // text & neutrals
+  '#e2e8f0':'#1e293b', '#f1f5f9':'#0f172a', '#cbd5e1':'#334155', '#94a3b8':'#475569', '#64748b':'#52607a', '#475569':'#94a3b8',
+  // pastel accents -> darker shades that read on white
+  '#6ee7b7':'#047857', '#fda4af':'#be123c', '#fecdd3':'#9f1239', '#fde68a':'#92400e', '#fcd34d':'#b45309',
+  '#a5f3fc':'#0e7490', '#c7d2fe':'#4338ca', '#d8b4fe':'#7e22ce', '#e9d5ff':'#6b21a8',
+  // series colours -> slightly deeper for contrast on white
+  '#22d3ee':'#0891b2', '#fbbf24':'#d97706', '#c084fc':'#9333ea', '#fb7185':'#e11d48', '#f59e0b':'#d97706',
+  '#34d399':'#059669', '#10b981':'#059669', '#f43f5e':'#e11d48', '#818cf8':'#6366f1',
+  // dark marker fills (hollow dots) -> white
+  '#0d1320':'#ffffff', '#06121a':'#ffffff', '#160b22':'#ffffff'
+};
+var LIGHT_RGBA = {
+  '148,163,184': {'0.06':'0.10', '0.1':'0.22', '0.10':'0.22', '0.22':'0.28', '0.25':'0.40', '0.3':'0.40', '0.35':'0.45', '0.4':'0.50'},
+  '100,116,139': {'0.35':'0.55'},
+  '8,12,22': {'0.94':'0.98'}
+};
+var RGBA_REPLACE = { '8,12,22': '255,255,255' };
+function lightColor(c){
+  if (typeof c !== 'string') return c;
+  var k = c.toLowerCase();
+  if (LIGHT_COLORS[k]) return LIGHT_COLORS[k];
+  var m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(k);
+  if (m) {
+    var key = m[1] + ',' + m[2] + ',' + m[3];
+    var a = m[4] === undefined ? '1' : m[4];
+    if (LIGHT_RGBA[key]) {
+      var na = LIGHT_RGBA[key][a] !== undefined ? LIGHT_RGBA[key][a] : a;
+      var rgb = RGBA_REPLACE[key] || key;
+      return 'rgba(' + rgb + ',' + na + ')';
+    }
+  }
+  return c;
+}
+function lightenDeep(o, depth){
+  if (depth > 12 || o === null || o === undefined) return o;
+  if (typeof o === 'string') return lightColor(o);
+  if (Array.isArray(o)) return o.map(function(x){ return lightenDeep(x, depth + 1); });
+  if (typeof o === 'object') {
+    if (o.nodeType || (typeof window !== 'undefined' && (o === window || o === document))) return o;
+    var proto = Object.getPrototypeOf(o);
+    if (proto !== Object.prototype && proto !== null && !o.colorStops) return o;
+    var out = {};
+    Object.keys(o).forEach(function(key){
+      var val = o[key];
+      if (key === 'formatter' && typeof val === 'function') {
+        out[key] = (function(f){ return function(){ var res = f.apply(this, arguments); return typeof res === 'string' ? lightenHtml(res) : res; }; })(val);
+      } else if (key === 'renderItem' && typeof val === 'function') {
+        out[key] = (function(f){ return function(){ return lightenDeep(f.apply(this, arguments), 0); }; })(val);
+      } else if (typeof val === 'function') {
+        out[key] = val;
+      } else {
+        out[key] = lightenDeep(val, depth + 1);
+      }
+    });
+    return out;
+  }
+  return o;
+}
+function lightenHtml(h){
+  return h.replace(/#[0-9a-fA-F]{6}\b/g, function(c){ return lightColor(c); })
+          .replace(/rgba?\([^)]*\)/g, function(c){ return lightColor(c); });
+}
+var RAW_OPTS = {};
+var NO_ANIM = false;  // true while swapping palettes, so markLines/labels are drawn immediately
+function themed(opt){
+  var o = lightNow() ? lightenDeep(opt, 0) : opt;
+  if (NO_ANIM) { o = Object.assign({}, o, { animation: false }); }
+  return o;
+}
+function setChartOption(id, opt){
+  RAW_OPTS[id] = opt;
+  chart(id).setOption(themed(opt), true);
+}
+function applySparkTheme(){
+  document.querySelectorAll('svg.spark').forEach(function(svg){
+    [svg].concat(Array.prototype.slice.call(svg.querySelectorAll('*'))).forEach(function(el){
+      ['stroke', 'fill'].forEach(function(a){
+        var v = el.getAttribute(a);
+        if (!v || v === 'none') return;
+        var key = 'data-dark-' + a;
+        if (!el.hasAttribute(key)) el.setAttribute(key, v);
+        el.setAttribute(a, lightNow() ? lightColor(el.getAttribute(key)) : el.getAttribute(key));
+      });
+      var st = el.getAttribute('style');
+      if (st && st.indexOf('drop-shadow') >= 0) {
+        if (!el.hasAttribute('data-dark-style')) el.setAttribute('data-dark-style', st);
+        var base = el.getAttribute('data-dark-style');
+        el.setAttribute('style', lightNow() ? base.replace(/drop-shadow\([^)]*\)/, 'none').replace('filter:none;', '') : base);
+      }
+    });
+  });
+}
+function applyTheme(){
+  var light = lightNow();
+  document.body.classList.toggle('light', light);
+  NO_ANIM = true;
+  Object.keys(RAW_OPTS).forEach(function(id){ chart(id).setOption(themed(RAW_OPTS[id]), true); });
+  NO_ANIM = false;
+  applySparkTheme();
+  var b = $('btnPrintReady');
+  if (b) {
+    b.classList.toggle('on', LIGHT);
+    b.setAttribute('aria-pressed', String(LIGHT));
+    var lbl = b.querySelector('.prlbl'); if (lbl) lbl.textContent = LIGHT ? 'Dark Theme' : 'Print Ready';
+    b.title = LIGHT ? 'Return to the dark on-screen theme. The PDF is light either way.' : 'Switch to the light Print Ready theme to preview the PDF. Click again to return to the dark theme.';
+  }
+  window.__forecastTheme = light ? 'light' : 'dark';
+}
+function setPrintReady(on){ LIGHT = !!on; applyTheme(); }
+window.__setPrintReady = setPrintReady;
+
 function chart(id){ if (!charts[id]) charts[id] = echarts.init($(id), null, {renderer:'svg'}); return charts[id]; }
 
 function renderBridge(v){
@@ -301,7 +423,7 @@ function renderBridge(v){
           data: connectorData(startVal, b.steps) } }
     ]
   };
-  chart('cBridge').setOption(opt, true);
+  setChartOption('cBridge', opt, true);
   var modeTxt = S.bridgeMode==='ytd' ? 'cumulative driver variances Jan–' + ML[last] : (b.first>0 ? 'opening carry-in + driver variances within ' + periodName() : 'driver variances within ' + periodName());
   $('bridgeSub').textContent = e + ' · ' + periodName() + ' · starts at Prior ending cash $' + fmt(startVal) + 'M, ' + modeTxt + ', lands on ' + (v.active?'What-If':'Current') + ' ending cash $' + fmt(endVal) + 'M (Δ ' + sgn(endVal-startVal) + 'M) · ◷ = timing';
   $('bridgeTitle').textContent = 'Variance Waterfall — Prior → ' + (v.active?'What-If':'Current') + ' Ending Cash';
@@ -342,7 +464,7 @@ function renderTraj(v){
   ];
   if (v.active) series.push({ name:'What-If Scenario', type:'line', data:scen, smooth:.3, symbol:'diamond', symbolSize:8, lineStyle:{ color:C.what, width:2.8, type:'dashed', shadowBlur:16, shadowColor:'rgba(192,132,252,.75)' }, itemStyle:{ color:'#160b22', borderColor:C.what, borderWidth:2.2 }, z:5 });
   var legendNames = ['Current Forecast','Prior Forecast'].concat(v.active?['What-If Scenario']:[]);
-  chart('cTraj').setOption({
+  setChartOption('cTraj', {
     animationDuration:500,
     grid:{ left:62, right:22, top:44, bottom:34 },
     legend:{ data:legendNames, top:6, right:8, textStyle:{ color:'#cbd5e1', fontSize:11.5 }, itemWidth:20, itemHeight:8, icon:'roundRect' },
@@ -377,7 +499,7 @@ function renderTiming(v){
   var sTiming = timing.map(function(x){ return Math.abs(x)<0.05 ? '-' : bar(x, '#fbbf24', 'rgba(245,158,11,.35)'); });
   var sPos = perm.map(function(x,m){ return x > 0.05 || (Math.abs(x)<=0.05 && Math.abs(timing[m])<=0.05) ? bar(x, '#34d399', 'rgba(16,185,129,.30)') : '-'; });
   var sNeg = perm.map(function(x){ return x < -0.05 ? bar(x, 'rgba(244,63,94,.35)', '#f43f5e') : '-'; });
-  chart('cTiming').setOption({
+  setChartOption('cTiming', {
     animationDuration:500,
     grid:{ left:58, right:22, top:44, bottom:30 },
     legend:{ data:['Permanent variance','Timing shift','Cumulative ending cash variance'], top:6, right:4, textStyle:{ color:'#cbd5e1', fontSize:11 }, itemWidth:14, itemHeight:8 },
@@ -425,7 +547,7 @@ function renderTiming(v){
 
 function renderLiq(v){
   var e = v.e, end = v.shown.ending, hr = v.headroom;
-  chart('cLiq').setOption({
+  setChartOption('cLiq', {
     animationDuration:500,
     grid:{ left:62, right:22, top:44, bottom:30 },
     legend:{ data:['Ending Cash','Revolver / CP Headroom','Total Available Liquidity'].concat(v.active?[]:['Prior Total Liquidity']), top:6, right:4, textStyle:{ color:'#cbd5e1', fontSize:11 }, itemWidth:14, itemHeight:8 },
@@ -577,10 +699,30 @@ function render(){
   $('footerInfo').innerHTML = '<span>Corporate Treasury — ' + v.e + ' · Current: ' + M.current_cycle + ' vs Prior: ' + M.prior_cycle + ' · USD millions' + (M.synthetic ? ' · synthetic prototype data' : '') + '</span><span>Roll-forward reconciled: Beginning + Net Cash Flow = Ending · Prior Ending + Σ driver variances = Current Ending · Intercompany nets to $0 on Consolidated</span>';
   $('printNote').textContent = 'PDF snapshot · ' + v.e + ' · ' + periodName() + (v.active ? ' · What-If Scenario active' : '') + ' · printed ' + new Date().toLocaleString();
   window.__forecastState = JSON.parse(JSON.stringify(S));
+  applyTheme();
   window.__forecastReady = true;
 }
 window.addEventListener('resize', function(){ Object.keys(charts).forEach(function(k){ charts[k].resize(); }); renderBridge(view()); });
-window.addEventListener('beforeprint', function(){ setTimeout(function(){ Object.keys(charts).forEach(function(k){ charts[k].resize(); }); }, 50); });
+// Printing / Save as PDF always renders the light theme (charts included), then restores the screen theme.
+window.addEventListener('beforeprint', function(){
+  if (!lightNow()) { PRINT_LIGHT = true; }
+  NO_ANIM = true;
+  applyTheme();
+  Object.keys(charts).forEach(function(k){ charts[k].resize(); });
+  renderBridge(view());
+  NO_ANIM = false;
+});
+window.addEventListener('afterprint', function(){
+  if (PRINT_LIGHT) { PRINT_LIGHT = false; }
+  applyTheme();
+  Object.keys(charts).forEach(function(k){ charts[k].resize(); });
+  renderBridge(view());
+});
+if (window.matchMedia) {
+  var mqPrint = window.matchMedia('print');
+  var mqHandler = function(ev){ if (ev.matches) { if (!lightNow()) { PRINT_LIGHT = true; NO_ANIM = true; applyTheme(); NO_ANIM = false; } } else if (PRINT_LIGHT) { PRINT_LIGHT = false; applyTheme(); } };
+  if (mqPrint.addEventListener) mqPrint.addEventListener('change', mqHandler); else if (mqPrint.addListener) mqPrint.addListener(mqHandler);
+}
 buildControls();
 (function(){
   var q = function(sel){ return document.querySelector(sel); };
