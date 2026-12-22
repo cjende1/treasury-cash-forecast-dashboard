@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corporate Treasury — Monthly Cash Flow Forecast vs. Prior</title>
+<style>
+:root{
+  --bg:#060911; --card:#0d1320; --card2:#0a0f1a; --elev:#111a2b;
+  --hair:rgba(148,163,184,.12); --hair2:rgba(148,163,184,.20);
+  --text:#f1f5f9; --muted:#94a3b8; --dim:#64748b;
+  --cyan:#22d3ee; --sky:#38bdf8; --blue:#3b82f6; --indigo:#818cf8; --violet:#a78bfa; --emerald:#10b981; --mint:#34d399; --amber:#f59e0b; --gold:#fbbf24; --rose:#f43f5e; --red:#ef4444;
+  --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"SF Mono",Consolas,"Roboto Mono",Menlo,ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1,"cv11" 1}
+body{background:
+  radial-gradient(1100px 520px at 12% -12%,rgba(34,211,238,.10),transparent 62%),
+  radial-gradient(900px 460px at 88% -8%,rgba(129,140,248,.09),transparent 60%),
+  radial-gradient(700px 400px at 50% 110%,rgba(16,185,129,.05),transparent 60%),
+  var(--bg);min-height:100vh}
+.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.wrap{max-width:1640px;margin:0 auto;padding:0 24px 28px}
+
+/* sticky glass header */
+.topbar{position:sticky;top:0;z-index:50;margin:0 -24px 14px;padding:14px 24px 12px;
+  background:rgba(6,9,17,.72);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  border-bottom:1px solid var(--hair)}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.logo{flex:none;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#06b6d4,#6366f1 70%,#a78bfa);display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(34,211,238,.32),0 0 0 1px rgba(255,255,255,.08) inset}
+.logo svg{width:23px;height:23px}
+h1{font-size:20px;margin:0;font-weight:680;letter-spacing:-.015em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.eyebrow{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);font-weight:700;margin-bottom:3px}
+.sub{color:var(--muted);font-size:12px;margin-top:3px}
+.badge{font-size:10px;font-weight:700;letter-spacing:.08em;padding:3px 9px;border-radius:999px;border:1px solid var(--hair2);background:rgba(30,41,59,.6);color:#cbd5e1;white-space:nowrap;text-transform:uppercase}
+.badge.cur{border-color:rgba(34,211,238,.45);background:rgba(34,211,238,.10);color:#a5f3fc;box-shadow:0 0 14px rgba(34,211,238,.12)}
+.badge.pri{border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08);color:#fde68a}
+.badge.syn{border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.10);color:#ddd6fe}
+.htools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{font-family:var(--sans);font-size:12px;font-weight:650;color:#e0f2fe;background:linear-gradient(180deg,rgba(34,211,238,.20),rgba(34,211,238,.08));border:1px solid rgba(34,211,238,.45);border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:all .15s;white-space:nowrap}
+.btn:hover{box-shadow:0 0 18px rgba(34,211,238,.28);border-color:#22d3ee}
+.btn.ghost{color:var(--muted);background:rgba(15,23,42,.6);border-color:var(--hair2)}
+.btn.ghost:hover{color:var(--text);box-shadow:none;border-color:#475569}
+.ctlrow{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:12px}
+.ctl{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.clabel{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);font-weight:700}
+.seg{display:inline-flex;flex-wrap:wrap;gap:3px;background:rgba(10,15,26,.85);border:1px solid var(--hair);border-radius:10px;padding:3px}
+.seg button{font-family:var(--sans);font-size:12px;font-weight:600;color:var(--muted);background:transparent;border:0;border-radius:7px;padding:6px 12px;cursor:pointer;white-space:nowrap;transition:all .15s}
+.seg button:hover{color:var(--text)}
+.seg button.on{color:#ecfeff;background:linear-gradient(180deg,rgba(34,211,238,.26),rgba(34,211,238,.12));box-shadow:0 0 0 1px rgba(34,211,238,.55) inset,0 0 16px rgba(34,211,238,.18)}
+.seg.small button{font-size:11.5px;padding:5px 10px}
+.seg.months button{padding:5px 8px;font-family:var(--mono);font-size:11.5px}
+
+/* cards */
+.card{background:linear-gradient(180deg,rgba(17,26,43,.92) 0%,rgba(13,19,32,.96) 100%);border:1px solid var(--hair);border-radius:14px;box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.35)}
+
+/* scenario bar */
+.scenario{margin-bottom:14px;padding:10px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:linear-gradient(90deg,rgba(167,139,250,.08),rgba(13,19,32,.75) 45%,rgba(13,19,32,.75));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.scenario .slabel{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:#c4b5fd;font-weight:750;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.switch{display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;font-size:12px;font-weight:600;color:#cbd5e1;padding:6px 11px 6px 8px;border:1px solid var(--hair);border-radius:999px;background:rgba(10,15,26,.7);transition:all .15s}
+.switch:hover{border-color:var(--hair2)}
+.switch .track{width:30px;height:17px;border-radius:999px;background:#1e293b;position:relative;transition:all .18s;box-shadow:0 0 0 1px rgba(148,163,184,.18) inset}
+.switch .track i{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#94a3b8;transition:all .18s}
+.switch.on{border-color:rgba(167,139,250,.55);background:rgba(167,139,250,.10);color:#ede9fe;box-shadow:0 0 16px rgba(167,139,250,.16)}
+.switch.on .track{background:linear-gradient(90deg,#8b5cf6,#a78bfa)}
+.switch.on .track i{left:15px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.7)}
+.switch.na{opacity:.45;cursor:not-allowed}
+.slider{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;color:#cbd5e1;padding:5px 12px;border:1px solid var(--hair);border-radius:999px;background:rgba(10,15,26,.7)}
+.slider.on{border-color:rgba(167,139,250,.55);background:rgba(167,139,250,.10)}
+.slider input[type=range]{-webkit-appearance:none;appearance:none;width:170px;height:4px;border-radius:3px;background:linear-gradient(90deg,#f43f5e,#334155 50%,#10b981);outline:none}
+.slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#ede9fe;border:2px solid #8b5cf6;box-shadow:0 0 10px rgba(167,139,250,.7);cursor:pointer}
+.slider input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#ede9fe;border:2px solid #8b5cf6;cursor:pointer}
+.slider .sv{min-width:44px;text-align:right;font-family:var(--mono);color:#ddd6fe}
+.scenright{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{font-size:11.5px;font-family:var(--mono);font-variant-numeric:tabular-nums;padding:4px 9px;border-radius:7px;background:rgba(10,15,26,.8);border:1px solid var(--hair2);color:#cbd5e1;white-space:nowrap}
+.chip.whatif{color:#ddd6fe;border-color:rgba(167,139,250,.45);background:rgba(167,139,250,.10)}
+.chip.ok{color:#6ee7b7;border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.08)}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.kpi{padding:14px 16px 54px;position:relative;overflow:hidden;min-height:168px}
+.kpi .lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:700;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.kpi .lbl .tag{font-size:9px;letter-spacing:.08em;padding:1px 6px;border-radius:999px;border:1px solid rgba(167,139,250,.5);color:#ddd6fe;background:rgba(167,139,250,.12)}
+.kpi .val{font-size:28px;font-weight:700;margin-top:8px;letter-spacing:-.025em;font-family:var(--mono);font-variant-numeric:tabular-nums;line-height:1.05;white-space:nowrap}
+.kpi .val small{font-size:13px;color:var(--muted);font-weight:500;margin-left:3px;letter-spacing:0}
+.kpi .meta{font-size:11.5px;color:var(--muted);margin-top:7px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:20px}
+.kpi .foot{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.35}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent,#22d3ee);box-shadow:0 0 14px var(--accent,#22d3ee)}
+.kpi:after{content:"";position:absolute;right:-40px;top:-50px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,var(--accent,#22d3ee),transparent 70%);opacity:.08;pointer-events:none}
+.spark{position:absolute;left:16px;right:16px;bottom:9px;width:calc(100% - 32px);height:36px;opacity:.95;pointer-events:none}
+.delta{font-size:11px;padding:2px 7px;border-radius:6px;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.delta.pos{background:rgba(16,185,129,.14);color:#6ee7b7;border:1px solid rgba(16,185,129,.22)}
+.delta.neg{background:rgba(244,63,94,.14);color:#fda4af;border:1px solid rgba(244,63,94,.22)}
+.delta.flat{background:rgba(148,163,184,.12);color:#cbd5e1;border:1px solid rgba(148,163,184,.2)}
+.splitbar{display:flex;height:6px;border-radius:4px;overflow:hidden;background:#1e293b;margin-top:9px;width:100%}
+.splitbar i{display:block;height:100%}
+.meter{height:6px;border-radius:4px;background:#1e293b;margin-top:9px;position:relative;width:100%;overflow:visible}
+.meter i{display:block;height:100%;border-radius:4px}
+
+/* panels */
+.grid-hero{display:grid;grid-template-columns:1.12fr .88fr;gap:12px;margin-bottom:12px}
+.grid-mid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.panel{padding:14px 16px 10px;display:flex;flex-direction:column;min-width:0}
+.panel.mb{margin-bottom:12px}
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.ptitle{font-size:14px;font-weight:680;letter-spacing:-.005em;display:flex;align-items:center;gap:9px}
+.ptitle .dot{width:8px;height:8px;border-radius:2px;background:var(--cyan);box-shadow:0 0 10px rgba(34,211,238,.8)}
+.psub{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+.pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chart{width:100%}
+#cBridge{height:392px}
+#cTraj{height:392px}
+#cTiming{height:340px}
+#cLiq{height:340px}
+.insights{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 6px}
+.ins{border:1px solid var(--hair);border-radius:10px;padding:9px 11px;background:rgba(10,15,26,.6)}
+.ins .il{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);font-weight:700}
+.ins .iv{font-size:15px;font-weight:700;font-family:var(--mono);font-variant-numeric:tabular-nums;margin-top:3px}
+.ins .id{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
+
+/* matrix */
+.tblwrap{overflow:auto;margin-top:8px;border:1px solid var(--hair);border-radius:10px}
+table.mx{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;min-width:1180px}
+table.mx th{position:sticky;top:0;background:#0b111d;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;text-align:right;padding:9px 10px;border-bottom:1px solid var(--hair2);white-space:nowrap;z-index:2}
+table.mx td{padding:6px 10px;border-bottom:1px solid rgba(148,163,184,.07);white-space:nowrap;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;color:#dbe3ef;position:relative}
+table.mx th:first-child,table.mx td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:#0d1320}
+table.mx th:first-child{z-index:3;background:#0b111d}
+table.mx td:first-child{font-family:var(--sans);font-weight:550;color:#e2e8f0;padding-left:14px}
+table.mx td.fy,table.mx th.fy{border-left:1px solid var(--hair2);font-weight:700;background-color:rgba(148,163,184,.04)}
+table.mx tr.sec td{background:#0f1728;color:#a5f3fc;font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:750;font-family:var(--sans);padding:7px 14px;border-bottom:1px solid var(--hair)}
+table.mx tr.sub td{font-weight:700;color:#f1f5f9;border-top:1px solid var(--hair);background-color:rgba(129,140,248,.05)}
+table.mx tr.sub td:first-child{color:#c7d2fe}
+table.mx tr.tot td{font-weight:750;color:#f8fafc;border-top:1px solid var(--hair2);background-color:rgba(34,211,238,.05)}
+table.mx tr.bal td{font-weight:750;color:#f8fafc;background-color:rgba(148,163,184,.06);border-top:1px solid var(--hair2)}
+table.mx tr.pol td{color:var(--muted)}
+table.mx tr:hover td{box-shadow:inset 0 0 0 999px rgba(56,189,248,.04)}
+table.mx td.hasnote:after{content:"";position:absolute;top:3px;right:3px;border-top:5px solid rgba(251,191,36,.85);border-left:5px solid transparent}
+table.mx td.insel{box-shadow:inset 0 0 0 1px rgba(34,211,238,.18)}
+table.mx th.insel{color:#a5f3fc}
+.neg-t{color:#fda4af}.pos-t{color:#6ee7b7}
+.legendline{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);align-items:center}
+.legendline span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.note-corner{display:inline-block;width:0;height:0;border-top:6px solid rgba(251,191,36,.85);border-left:6px solid transparent;vertical-align:middle}
+
+#tip{position:fixed;z-index:200;pointer-events:none;display:none;max-width:380px;padding:10px 12px;border-radius:10px;background:rgba(8,12,22,.92);border:1px solid rgba(148,163,184,.22);box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02) inset;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:12px;color:#e2e8f0}
+#tip .tt{font-weight:700;margin-bottom:4px}
+#tip .tn{color:#fde68a;margin-top:6px;line-height:1.4;font-size:11.5px}
+#tip .tr{display:flex;justify-content:space-between;gap:18px;font-family:var(--mono);font-variant-numeric:tabular-nums;color:#cbd5e1}
+footer{color:var(--dim);font-size:11px;display:flex;justify-content:space-between;margin-top:6px;flex-wrap:wrap;gap:8px}
+#errBox{display:none;margin-bottom:12px;padding:10px 14px;border:1px solid rgba(239,68,68,.5);border-radius:10px;background:rgba(239,68,68,.08);color:#fca5a5;font-family:var(--mono);font-size:12px}
+.printonly{display:none}
+
+@media (max-width:1280px){.kpis{grid-template-columns:repeat(3,1fr)}.grid-hero,.grid-mid{grid-template-columns:1fr}.insights{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){
+  .kpis{grid-template-columns:1fr}
+  .ctl{width:100%}
+  .wrap{padding:0 12px 20px}.topbar{margin:0 -12px 12px;padding:12px}
+  h1{font-size:17px}.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{padding:12px 12px 46px;min-height:150px}.kpi .val{font-size:21px}
+  .spark{height:30px}
+  .insights{grid-template-columns:1fr 1fr}.seg button{padding:6px 9px}.ctlrow{gap:10px}
+  #cBridge,#cTraj{height:330px}#cTiming,#cLiq{height:300px}
+  .slider input[type=range]{width:120px}
+}
+@media (max-width:460px){.kpis{grid-template-columns:1fr}.insights{grid-template-columns:1fr}}
+
+@media print{
+  @page{size:A3 landscape;margin:8mm}
+  html,body{background:#060911 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .topbar{position:static;background:transparent;backdrop-filter:none;border-bottom:1px solid var(--hair)}
+  .btn,.scenario .switch,.slider input,.scenright .btn,#tip{display:none !important}
+  .card{break-inside:avoid;page-break-inside:avoid;box-shadow:none}
+  .kpis{grid-template-columns:repeat(5,1fr)}
+  .grid-hero{grid-template-columns:1.12fr .88fr}.grid-mid{grid-template-columns:1fr 1fr}
+  .panel.mb{break-before:page;page-break-before:always}
+  .tblwrap{overflow:visible}
+  table.mx{min-width:0;font-size:10px}
+  table.mx td,table.mx th{padding:4px 6px}
+  .printonly{display:block;color:var(--muted);font-size:11px;margin-top:6px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="toprow">
+      <div class="brand">
+        <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 16V9"/><path d="M10 16V5"/><path d="M15 16v-4"/><path d="M20 16V7"/></svg></div>
+        <div>
+          <div class="eyebrow">Corporate Treasury — Consolidated · Short-Term Cash Forecast</div>
+          <h1>Monthly Cash Flow Forecast vs. Prior
+            <span class="badge cur" id="bCur">Current: Dec 2026 Cycle</span>
+            <span class="badge pri" id="bPri">Prior: Nov 2026 Cycle</span>
+            <span class="badge syn">Synthetic Prototype Data</span>
+          </h1>
+          <div class="sub">Rolling 12-month cash forecast (Jan–Dec 2027) · USD millions · variance bridge, liquidity trajectory, timing vs. permanent split &amp; driver commentary</div>
+        </div>
+      </div>
+      <div class="htools">
+        <button class="btn" id="btnPdf" title="Opens the print dialog — choose Save as PDF for the static executive snapshot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Export PDF Snapshot</button>
+      </div>
+    </div>
+    <div class="ctlrow">
+      <div class="ctl"><span class="clabel">Entity</span><div class="seg" id="entitySeg"></div></div>
+      <div class="ctl"><span class="clabel">Period</span><div class="seg small" id="periodSeg"></div><div class="seg small months" id="monthSeg"></div></div>
+    </div>
+  </div>
+
+  <div id="errBox"></div>
+
+  <section class="card scenario" id="scenarioBar">
+    <div class="slabel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>What-If Scenario</div>
+    <div class="switch" id="tgDelay" role="switch" aria-checked="false" tabindex="0"><span class="track"><i></i></span>Delay Q4 Debt Issuance by 1 Month</div>
+    <div class="switch" id="tgPause" role="switch" aria-checked="false" tabindex="0"><span class="track"><i></i></span>Pause Q3 Share Buybacks</div>
+    <label class="slider" id="slWrap">Operating Receipts Stress <input type="range" id="slStress" min="-10" max="10" step="1" value="0"><span class="sv" id="slVal">0%</span></label>
+    <div class="scenright"><span class="chip" id="scenChip">Scenario off · showing Current Forecast</span><button class="btn ghost" id="btnReset">Reset</button></div>
+  </section>
+
+  <section class="kpis" id="kpiGrid"></section>
+
+  <div class="grid-hero">
+    <section class="card panel">
+      <div class="phead">
+        <div>
+          <div class="ptitle"><span class="dot"></span><span id="bridgeTitle">Variance Waterfall — Prior → Current Ending Cash</span></div>
+          <div class="psub" id="bridgeSub"></div>
+        </div>
+        <div class="pills"><div class="seg small" id="bridgeMode"><button data-mode="period" class="on">Period View</button><button data-mode="ytd">Cumulative YTD</button></div></div>
+      </div>
+      <div class="chart" id="cBridge"></div>
+    </section>
+
+    <section class="card panel">
+      <div class="phead">
+        <div>
+          <div class="ptitle"><span class="dot" style="background:#34d399;box-shadow:0 0 10px rgba(52,211,153,.8)"></span>12-Month Ending Cash Trajectory &amp; Liquidity Floor</div>
+          <div class="psub" id="trajSub">Current vs. Prior ending cash · shaded gap = variance · dashed red = minimum liquidity floor</div>
+        </div>
+      </div>
+      <div class="chart" id="cTraj"></div>
+    </section>
+  </div>
+
+  <div class="grid-mid">
+    <section class="card panel">
+      <div class="phead">
+        <div>
+          <div class="ptitle"><span class="dot" style="background:#fbbf24;box-shadow:0 0 10px rgba(251,191,36,.8)"></span>Timing Shift vs. Permanent Variance</div>
+          <div class="psub">Monthly net cash flow variance (bars, split timing / permanent) · cumulative ending cash variance (line)</div>
+        </div>
+      </div>
+      <div class="chart" id="cTiming"></div>
+      <div class="insights" id="timingInsights"></div>
+    </section>
+
+    <section class="card panel">
+      <div class="phead">
+        <div>
+          <div class="ptitle"><span class="dot" style="background:#818cf8;box-shadow:0 0 10px rgba(129,140,248,.8)"></span>Total Liquidity &amp; Funding Headroom</div>
+          <div class="psub" id="liqSub">Ending cash + committed revolver / CP headroom · dashed = minimum liquidity floor</div>
+        </div>
+      </div>
+      <div class="chart" id="cLiq"></div>
+      <div class="insights" id="liqInsights"></div>
+    </section>
+  </div>
+
+  <section class="card panel mb">
+    <div class="phead">
+      <div>
+        <div class="ptitle"><span class="dot" style="background:#a78bfa;box-shadow:0 0 10px rgba(167,139,250,.8)"></span><span id="mxTitle">Variance Matrix — Cash Flow Statement by Month</span></div>
+        <div class="psub">Beginning Cash → Operating → Investing → Financing → Net Cash Flow → Ending Cash · hover a cell for the driver commentary · <span class="note-corner"></span> = driver note</div>
+      </div>
+      <div class="pills">
+        <div class="legendline" id="mxLegend"></div>
+        <div class="seg small" id="mxMode"><button data-mode="var" class="on">$ Variance</button><button data-mode="current">Current Forecast</button><button data-mode="prior">Prior Forecast</button></div>
+      </div>
+    </div>
+    <div class="tblwrap"><table class="mx" id="matrix"></table></div>
+  </section>
+
+  <footer id="footerInfo"></footer>
+  <div class="printonly" id="printNote"></div>
+</div>
+<div id="tip"></div>

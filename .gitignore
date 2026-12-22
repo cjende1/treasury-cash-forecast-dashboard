@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+*.xlsm
+*.xlsx
+forecast_dashboard_preview.html
+forecast_dashboard.html
+screenshots/
+node_modules/
