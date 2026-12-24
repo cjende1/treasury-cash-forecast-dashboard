@@ -165,3 +165,22 @@ account information are included.
 ## License note
 
 Apache ECharts is bundled inline and is licensed under the Apache License 2.0.
+
+## Tax drill-down and Budget 2027 (budget-only mode)
+
+- `forecast_dashboard_tax_drill_preview.html` — vs-prior mockup with the Income Taxes drill-down (synthetic).
+- `forecast_dashboard_budget_2027_preview.html` — the same dashboard in **budget-only mode** on the synthetic
+  `sample_data_budget_2027.json` (no prior, no variance).
+- Budget-only mode is selected by the data: `meta.comparison: "none"`, or `meta.scenario: "budget"`,
+  or no top-level `prior`. See DATA_CONTRACT.md §11–§12.
+
+Rebuild:
+
+```bash
+python src/assemble.py          # dash_app_base.js + budget_detect.js + drill.js + budget_views.js -> dash_app.js
+python src/build_template.py    # -> forecast_dashboard_template.html
+python make_tax_sample.py       # -> sample_data_tax.json
+python make_budget_sample.py    # -> sample_data_budget_2027.json
+python forecast_renderer.py --data sample_data_tax.json --out forecast_dashboard_tax_drill_preview.html
+python forecast_renderer.py --data sample_data_budget_2027.json --out forecast_dashboard_budget_2027_preview.html
+```

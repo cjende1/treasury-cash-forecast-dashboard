@@ -368,6 +368,185 @@ body [style*="color:#475569"]{color:#94a3b8 !important}
   .card{box-shadow:none !important}
 }
 
+
+/* print: keep desktop chart heights so chart SVGs do not spill over the insight tiles below */
+@media print { body #cBridge, body #cTraj{height:392px} body #cTiming, body #cLiq{height:340px} }
+
+/* ===== Drill-down (tax calendar and other waterfall bars) ===== */
+.grid-hero.drill-open{grid-template-columns:1fr}
+.drill{margin-top:4px}
+.drill-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0 6px;border-top:1px solid var(--hair)}
+.drill-back{display:inline-flex;align-items:center;gap:6px;font:650 12px var(--sans);color:#a5f3fc;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.40);border-radius:8px;padding:6px 12px;cursor:pointer}
+.drill-back:hover{background:rgba(34,211,238,.16);box-shadow:0 0 0 3px rgba(34,211,238,.10)}
+.crumb{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.crumb a{color:#a5f3fc;cursor:pointer;text-decoration:none}
+.crumb a:hover{text-decoration:underline}
+.crumb b{color:var(--text);font-weight:700}
+.crumb .sep{color:var(--dim)}
+.drill-tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.drill-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:4px 0 8px}
+.drill-title{font-size:16px;font-weight:720;letter-spacing:-.01em}
+.drill-sub{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+.dkpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:6px 0 8px}
+.dkpi{border:1px solid var(--hair);border-radius:10px;padding:8px 11px;background:linear-gradient(180deg,rgba(17,26,43,.85),rgba(10,15,26,.7));position:relative;overflow:hidden}
+.dkpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--kc,#22d3ee);opacity:.85}
+.dkpi .l{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dkpi .v{font-size:18px;font-weight:720;font-family:var(--mono);font-variant-numeric:tabular-nums;margin-top:3px;white-space:nowrap}
+.dkpi .s{font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+.dkpi.hero{border-color:rgba(34,211,238,.35);box-shadow:inset 0 0 30px rgba(34,211,238,.05)}
+.recon{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;border:1px solid rgba(16,185,129,.45);color:#6ee7b7;background:rgba(16,185,129,.08)}
+.recon.bad{border-color:rgba(244,63,94,.5);color:#fda4af;background:rgba(244,63,94,.08)}
+.dlegend{display:flex;flex-wrap:wrap;gap:5px 6px;margin:2px 0 4px;align-items:center}
+.dlegend .lg{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;border:1px solid var(--hair);border-radius:999px;padding:3px 9px 3px 7px;cursor:pointer;background:rgba(10,15,26,.5);user-select:none}
+.dlegend .lg i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.dlegend .lg.dim{opacity:.38}
+.dlegend .lg.on{border-color:rgba(34,211,238,.6);color:#f1f5f9;background:rgba(34,211,238,.10)}
+.dlegend .lg.cum i{width:14px;height:0;border-top:2px solid #fbbf24;border-radius:0}
+.dlegend .grp{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);font-weight:700;margin:0 2px 0 6px}
+.dscroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border:1px solid var(--hair);border-radius:10px;background:rgba(8,12,22,.35)}
+.dinner{min-width:1080px}
+#cDrill{width:100%;height:350px}
+table.dt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:11.5px;border-top:1px solid var(--hair)}
+table.dt th,table.dt td{padding:5px 6px;text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums;border-bottom:1px solid rgba(148,163,184,.07);color:#dbe3ef;overflow:hidden;text-overflow:ellipsis}
+table.dt th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;background:rgba(11,17,29,.9);border-bottom:1px solid var(--hair2)}
+table.dt th:first-child,table.dt td:first-child{text-align:left;font-family:var(--sans);padding-left:12px;color:#e2e8f0;font-weight:550}
+table.dt td:first-child .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:1px}
+table.dt td:first-child .ent{float:right;font-size:9px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;font-weight:700;margin-top:2px}
+table.dt tr.grp td{background:#0f1728;color:#a5f3fc;font-size:9.5px;text-transform:uppercase;letter-spacing:.12em;font-weight:750;font-family:var(--sans);padding:4px 12px}
+table.dt tr.line{cursor:pointer}
+table.dt tr.line:hover td{box-shadow:inset 0 0 0 999px rgba(56,189,248,.05)}
+table.dt tr.sub td{font-weight:700;color:#f1f5f9;border-top:1px solid var(--hair);background-color:rgba(129,140,248,.06)}
+table.dt tr.sub td:first-child{color:#c7d2fe}
+table.dt tr.tot td{font-weight:780;color:#f8fafc;border-top:1px solid rgba(34,211,238,.35);background-color:rgba(34,211,238,.07)}
+table.dt tr.tot td:first-child{color:#a5f3fc}
+table.dt td.fy,table.dt th.fy{border-left:1px solid var(--hair2);font-weight:700;background-color:rgba(148,163,184,.05)}
+table.dt td.out,table.dt th.out{color:#64748b}
+table.dt th.out{opacity:.6}
+table.dt td.out{opacity:.55}
+table.dt th.insel{color:#a5f3fc;box-shadow:inset 0 -2px 0 rgba(34,211,238,.55)}
+table.dt td.insel{box-shadow:inset 1px 0 0 rgba(34,211,238,.16), inset -1px 0 0 rgba(34,211,238,.16)}
+table.dt td.msel,table.dt th.msel{background-color:rgba(251,191,36,.16) !important;color:#fde68a}
+table.dt td.msel{box-shadow:inset 1px 0 0 rgba(251,191,36,.6), inset -1px 0 0 rgba(251,191,36,.6)}
+table.dt tr.iso td{background-color:rgba(34,211,238,.07)}
+table.dt tr.dim td{opacity:.32}
+table.dt td.zero{color:#475569}
+table.dt td.pos-t{color:#6ee7b7}
+table.dt td.neg-t{color:#fda4af}
+table.dt tr.timing td:first-child:after{content:" ◷";color:#fbbf24}
+.dnote{font-size:11px;color:var(--muted);margin:7px 2px 2px;line-height:1.5}
+.dnote b{color:#cbd5e1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.chips span{font-size:10.5px;border:1px solid var(--hair2);border-radius:999px;padding:2px 8px;color:#cbd5e1}
+.chips span.tm{border-color:rgba(251,191,36,.5);color:#fde68a}
+.simple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
+.simple .dkpi .v{font-size:24px}
+.mtable{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px}
+.mtable th,.mtable td{padding:5px 8px;text-align:right;font-family:var(--mono);border-bottom:1px solid rgba(148,163,184,.08)}
+.mtable th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.mtable th:first-child,.mtable td:first-child{text-align:left;font-family:var(--sans)}
+.mtable td.insel{background:rgba(34,211,238,.06)}
+.mtable tr.tot td{font-weight:750;border-top:1px solid var(--hair2)}
+.dscrollhint{display:none;font-size:10.5px;color:var(--dim);margin:4px 2px}
+/* hover preview tooltip */
+.pv{min-width:250px}
+.pv .pvh{font-weight:750;font-size:12.5px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.pv .pvbig{font-family:var(--mono);font-size:18px;font-weight:750;margin:4px 0 2px}
+.pv .pvrow{display:flex;justify-content:space-between;gap:14px;font-family:var(--mono);font-size:11.5px;line-height:1.6}
+.pv .pvrow span:first-child{font-family:var(--sans);color:#cbd5e1}
+.pv .pvsplit{display:flex;height:6px;border-radius:4px;overflow:hidden;margin:5px 0 3px;background:#1e293b}
+.pv .pvsplit i{display:block;height:100%}
+.pv .pvsec{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:#64748b;font-weight:700;margin-top:7px}
+.pv .pvhint{margin-top:8px;padding-top:6px;border-top:1px solid rgba(148,163,184,.2);color:#a5f3fc;font-weight:650;font-size:11.5px}
+.pv .sw{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:6px}
+@media (max-width:1100px){.dkpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.recsub{font-weight:500;color:#94a3b8}
+table.dt tr.tot td:first-child .recsub{color:#94a3b8}
+@media (max-width:760px){
+  .dkpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dkpi .v{font-size:16px}
+  .drill-tools{margin-left:0;width:100%}
+  #cDrill{height:320px}
+  .dscrollhint{display:block}
+  .simple{grid-template-columns:1fr}
+  .drill-title{font-size:14.5px}
+}
+@media print{
+  .grid-hero.drill-open{grid-template-columns:1fr}
+  .dscroll{overflow:visible}
+  .dinner{min-width:0 !important}
+  .drill-back{display:none}
+  table.dt{font-size:9.5px}
+  #cDrill{height:320px}
+}
+
+body.light .drill-back{color:#0e7490;background:#ecfeff;border-color:rgba(8,145,178,.45)}
+body.light .crumb a{color:#0e7490}
+body.light .dkpi{background:#f8fafc;border-color:rgba(15,23,42,.12)}
+body.light .recon{color:#047857;background:#ecfdf5;border-color:rgba(5,150,105,.35)}
+body.light .recon.bad{color:#be123c;background:#fff1f2}
+body.light .dlegend .lg{color:#334155;background:#ffffff;border-color:rgba(15,23,42,.14)}
+body.light .dlegend .lg.on{color:#0f172a;background:#ecfeff;border-color:rgba(8,145,178,.5)}
+body.light .dscroll{background:#ffffff;border-color:rgba(15,23,42,.14)}
+body.light table.dt th{background:#f1f5f9;color:#334155;border-bottom-color:rgba(15,23,42,.20)}
+body.light table.dt td{color:#1e293b;border-bottom-color:rgba(15,23,42,.08)}
+body.light table.dt th:first-child,body.light table.dt td:first-child{color:#0f172a}
+body.light table.dt tr.grp td{background:#ecfeff;color:#0e7490}
+body.light table.dt tr.sub td{color:#0f172a;background-color:#f5f6ff}
+body.light table.dt tr.sub td:first-child{color:#3730a3}
+body.light table.dt tr.tot td{color:#0f172a;background-color:#f0fbfd}
+body.light table.dt tr.tot td:first-child{color:#0e7490}
+body.light table.dt th.insel{color:#0e7490}
+body.light table.dt td.msel,body.light table.dt th.msel{background-color:#fef3c7 !important;color:#92400e}
+body.light table.dt td.pos-t{color:#047857}
+body.light table.dt td.neg-t{color:#be123c}
+body.light .dnote b{color:#334155}
+body.light .chips span{color:#334155}
+@media print {
+body .drill-back{color:#0e7490;background:#ecfeff;border-color:rgba(8,145,178,.45)}
+body .crumb a{color:#0e7490}
+body .dkpi{background:#f8fafc;border-color:rgba(15,23,42,.12)}
+body .recon{color:#047857;background:#ecfdf5;border-color:rgba(5,150,105,.35)}
+body .recon.bad{color:#be123c;background:#fff1f2}
+body .dlegend .lg{color:#334155;background:#ffffff;border-color:rgba(15,23,42,.14)}
+body .dlegend .lg.on{color:#0f172a;background:#ecfeff;border-color:rgba(8,145,178,.5)}
+body .dscroll{background:#ffffff;border-color:rgba(15,23,42,.14)}
+body table.dt th{background:#f1f5f9;color:#334155;border-bottom-color:rgba(15,23,42,.20)}
+body table.dt td{color:#1e293b;border-bottom-color:rgba(15,23,42,.08)}
+body table.dt th:first-child,body table.dt td:first-child{color:#0f172a}
+body table.dt tr.grp td{background:#ecfeff;color:#0e7490}
+body table.dt tr.sub td{color:#0f172a;background-color:#f5f6ff}
+body table.dt tr.sub td:first-child{color:#3730a3}
+body table.dt tr.tot td{color:#0f172a;background-color:#f0fbfd}
+body table.dt tr.tot td:first-child{color:#0e7490}
+body table.dt th.insel{color:#0e7490}
+body table.dt td.msel,body table.dt th.msel{background-color:#fef3c7 !important;color:#92400e}
+body table.dt td.pos-t{color:#047857}
+body table.dt td.neg-t{color:#be123c}
+body .dnote b{color:#334155}
+body .chips span{color:#334155}
+}
+/* print: drill view uses full page width */
+@media print { body.drill-open .grid-hero{grid-template-columns:1fr} body.drill-open .grid-hero > section:nth-child(2){display:none} }
+
+#drillScroll table.dt th:first-child, #drillScroll table.dt td:first-child{position:sticky;left:0;z-index:2;background:#0d1320}
+#drillScroll table.dt th:first-child{background:#0b111d;z-index:3}
+#drillScroll table.dt tr.grp td:first-child{background:#0f1728}
+#drillScroll table.dt tr.sub td:first-child{background:#10152a}
+#drillScroll table.dt tr.tot td:first-child{background:#0e1a2a}
+body.light #drillScroll table.dt th:first-child, body.light #drillScroll table.dt td:first-child{background:#ffffff}
+body.light #drillScroll table.dt th:first-child{background:#f1f5f9}
+body.light #drillScroll table.dt tr.grp td:first-child{background:#ecfeff}
+body.light #drillScroll table.dt tr.sub td:first-child{background:#f5f6ff}
+body.light #drillScroll table.dt tr.tot td:first-child{background:#f0fbfd}
+@media print { body #drillScroll table.dt th:first-child, body #drillScroll table.dt td:first-child{background:#ffffff} body #drillScroll table.dt th:first-child{background:#f1f5f9} body #drillScroll table.dt tr.grp td:first-child{background:#ecfeff} body #drillScroll table.dt tr.sub td:first-child{background:#f5f6ff} body #drillScroll table.dt tr.tot td:first-child{background:#f0fbfd} }
+
+/* print: keep the drill KPI strip in one row, and let the tall drill card start on page 1 instead of leaving it blank */
+@media print {
+  body .dkpis{grid-template-columns:repeat(6,minmax(0,1fr)) !important}
+  body.drill-open .card, body.drill-open .grid-hero{break-inside:auto;page-break-inside:auto}
+  body.drill-open .drill, body.drill-open #drillView{break-inside:auto;page-break-inside:auto}
+  #cDrill, .dkpis, table.dt, table.dt tr, table.dt thead{break-inside:avoid;page-break-inside:avoid}
+  body.drill-open .grid-mid, body.drill-open .grid-mid .card, body.drill-open .panel.mb{break-inside:avoid;page-break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -416,9 +595,10 @@ body [style*="color:#475569"]{color:#94a3b8 !important}
           <div class="ptitle"><span class="dot"></span><span id="bridgeTitle">Variance Waterfall — Prior → Current Ending Cash</span></div>
           <div class="psub" id="bridgeSub"></div>
         </div>
-        <div class="pills"><div class="seg small" id="bridgeMode"><button data-mode="period" class="on">Period View</button><button data-mode="ytd">Cumulative YTD</button></div></div>
+        <div class="pills"><div class="seg small" id="bridgeMode"><button data-mode="period" class="on">Period View</button><button data-mode="ytd">Cumulative YTD</button><button data-mode="levels" title="Cash flow waterfall: opening cash, each cash flow line for the selected period, ending cash">Cash Flow Levels</button></div></div>
       </div>
       <div class="chart" id="cBridge"></div>
+      <div id="drillView" class="drill" hidden></div>
     </section>
 
     <section class="card panel">

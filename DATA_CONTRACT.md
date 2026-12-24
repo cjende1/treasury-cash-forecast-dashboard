@@ -221,3 +221,94 @@ tpl = open("forecast_dashboard_template.html", encoding="utf-8").read()
 html = tpl.replace("/*__FORECAST_DATA_JSON__*/null", json.dumps(payload).replace("</", "<\\/"))
 open("forecast_dashboard.html", "w", encoding="utf-8").write(html)
 ```
+
+---
+
+## 11. Drill-down components (`components`, optional)
+
+Daily Master rows behind a waterfall bar. Used by the click-to-drill views.
+
+```json
+"components": {
+  "taxes": {
+    "rows": [ {"key": "domestic_tax", "label": "Domestic Tax", "entity": "Onshore", "refund": false},
+               {"key": "swiss_tax_refund", "label": "Swiss Tax Refund", "entity": "Offshore", "refund": true} ],
+    "prior":   { "Onshore": {"domestic_tax": [..12..]}, "Offshore": {...}, "Consolidated": {...} },
+    "current": { "Onshore": {...}, "Offshore": {...}, "Consolidated": {...} }
+  },
+  "payroll": { "rows": [...], "prior": {...}, "current": {...} },
+  "collections": { "rows": [...], "prior": {...}, "current": {...} }
+}
+```
+
+- For each group and each snapshot, the component rows of an entity must sum to that entity's line
+  (`taxes`, `payroll`, `collections`) in every month.
+- Tax sign convention: tax payments and rebates are negative (cash out); only a refund row
+  (`"refund": true`, the Swiss Tax Refund) is positive.
+- In budget-only mode (§12) the `prior` block inside each component group is omitted; the budget
+  rows go under `current` (or `budget`, which is accepted as an alias for `current`).
+
+## 12. Budget-only mode (single forecast, no prior, no variance)
+
+For a budget cycle such as **Budget 2027** there is one forecast and nothing to compare it with.
+The same template renders it in **budget-only mode**.
+
+**How the mode is selected (from the data, no UI switch).** The dashboard runs in budget-only mode if
+any of these is true:
+
+1. `meta.comparison` is `"none"`;
+2. `meta.scenario` is `"budget"`;
+3. the top-level `prior` key is missing or `null`.
+
+Otherwise (a `prior` book is present and neither flag is set) it runs the existing
+**vs-prior mode** unchanged. `forecast_renderer.validate_payload()` applies the same rule
+(`is_budget_only()`).
+
+**Keys in budget-only mode**
+
+| Key | Required | Notes |
+|---|---|---|
+| `prior` | **optional** (omit it) | Not read. If present together with `comparison: "none"` or `scenario: "budget"`, it is ignored. |
+| `current` | **required** | Holds the budget book, same shape as §5. `budget` is accepted as an alias if `current` is absent. |
+| `meta.prior_cycle` | optional | Not shown. |
+| `meta.current_cycle` | recommended | Budget label if `meta.budget_cycle` is absent. |
+| `meta.budget_cycle` | optional | Label used everywhere, e.g. `"Budget 2027"`. Falls back to `meta.current_cycle`, then `"Budget " + year`. |
+| `meta.comparison` | optional | `"none"` selects budget-only mode. `"prior"` or omitted = vs-prior (when `prior` exists). |
+| `meta.scenario` | optional | `"budget"` selects budget-only mode. (Unrelated to the top-level `scenarios` what-if object.) |
+| `notes`, `tags` | optional | Timing tags have no meaning without a prior; they are ignored in budget-only mode. |
+
+Identities 1–3, 5 and 6 of §5 apply to the budget book. Identity 4 (opening cash identical in prior and
+current) and identity 7 (variance bridge) apply only in vs-prior mode.
+
+**What changes on screen in budget-only mode**
+
+- Header: title `"<label> Cash Flow Forecast"`, one badge with the budget label, no Prior badge.
+- KPI tiles show budget levels (ending cash vs opening cash, net cash flow, minimum cushion,
+  income taxes with the domestic / offshore split, total liquidity). No "vs Prior" figures.
+- Waterfall: the **Cash Flow Levels** waterfall (opening cash + each cash flow line = ending cash).
+  The Period View and Cumulative YTD variance modes are hidden.
+- Trajectory: budget ending cash only. The *Timing Shift vs. Permanent Variance* panel is replaced by
+  *Monthly Net Cash Flow* (operating / investing / financing stacked bars + cumulative line).
+- Liquidity chart: no Prior Total Liquidity line.
+- Matrix: budget cash flow statement by month; the $ Variance / Current / Prior switch is hidden.
+- Drill-downs (Income Taxes, Payroll, Collections, and bars without components): budget by month only.
+  The Current | Prior | Variance toggle and the "vs Prior" tile are hidden.
+- Entity, period, what-if scenarios, Back, month highlight, row isolation, dark theme and
+  Print Ready light printing all keep working.
+
+Later monthly forecasts that compare with the prior month use the normal vs-prior payload
+(`prior` = previous month's forecast, `current` = this month's forecast), with no flags.
+
+Minimal budget payload:
+
+```json
+{
+  "meta": { "title": "Budget 2027 Cash Flow Forecast", "comparison": "none", "scenario": "budget",
+            "budget_cycle": "Budget 2027", "month_labels": ["Jan", "...", "Dec"], "floors": {...}, "headroom": {...} },
+  "lines": [...], "flow_keys": [...], "groups": {...},
+  "current": { "Consolidated": {...}, "Onshore": {...}, "Offshore": {...} },
+  "components": { "taxes": { "rows": [...], "current": {...} } }
+}
+```
+
+Example: `sample_data_budget_2027.json` (synthetic), rendered to `forecast_dashboard_budget_2027_preview.html`.

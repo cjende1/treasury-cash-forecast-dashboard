@@ -98,6 +98,17 @@ def _json_safe(obj: Any) -> Any:
 
 
 # --------------------------------------------------------------------------- validation
+def is_budget_only(data: Any) -> bool:
+    """Budget-only mode (single forecast, no prior): meta.comparison == 'none', meta.scenario == 'budget',
+    or no top-level 'prior'. Mirrors the rule in the dashboard (src/budget_detect.js)."""
+    if not isinstance(data, dict):
+        return False
+    meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+    cmp_ = str(meta.get("comparison") or "").lower()
+    scen = str(meta.get("scenario") or "").lower()
+    return cmp_ == "none" or scen == "budget" or data.get("prior") is None
+
+
 def validate_payload(data: Dict[str, Any], strict_reconciliation: bool = True) -> List[str]:
     """Return a list of human-readable problems with a forecast payload (empty list = valid).
 
@@ -109,7 +120,9 @@ def validate_payload(data: Dict[str, Any], strict_reconciliation: bool = True) -
     if not isinstance(data, dict):
         return ["payload must be a dict / JSON object"]
 
-    for key in ("meta", "lines", "flow_keys", "groups", "prior", "current"):
+    budget_only = is_budget_only(data)
+    required = ("meta", "lines", "flow_keys", "groups", "current") if budget_only else ("meta", "lines", "flow_keys", "groups", "prior", "current")
+    for key in required:
         if key not in data:
             p.append(f"missing top-level key '{key}'")
     if p:
@@ -118,7 +131,8 @@ def validate_payload(data: Dict[str, Any], strict_reconciliation: bool = True) -
     meta = data["meta"]
     if not isinstance(meta, dict):
         return ["'meta' must be an object"]
-    for key in ("prior_cycle", "current_cycle", "month_labels", "floors", "headroom"):
+    meta_required = ("current_cycle", "month_labels", "floors", "headroom") if budget_only else ("prior_cycle", "current_cycle", "month_labels", "floors", "headroom")
+    for key in meta_required:
         if key not in meta:
             p.append(f"'meta.{key}' is missing")
     ml = meta.get("month_labels")
@@ -150,7 +164,7 @@ def validate_payload(data: Dict[str, Any], strict_reconciliation: bool = True) -
 
     # books
     ok_books = True
-    for cyc in ("prior", "current"):
+    for cyc in (("current",) if budget_only else ("prior", "current")):
         book = data.get(cyc)
         if not isinstance(book, dict):
             p.append(f"'{cyc}' must be an object keyed by entity")
@@ -215,7 +229,7 @@ def validate_payload(data: Dict[str, Any], strict_reconciliation: bool = True) -
         if abs(float(a) - float(b)) > TOL:
             p.append(f"reconciliation failed: {name}: {round(float(a), 3)} vs {round(float(b), 3)}")
 
-    for cyc in ("prior", "current"):
+    for cyc in (("current",) if budget_only else ("prior", "current")):
         book = data[cyc]
         for e in ENTITIES:
             b = book[e]
@@ -227,7 +241,8 @@ def validate_payload(data: Dict[str, Any], strict_reconciliation: bool = True) -
                 if m < N_MONTHS - 1:
                     chk(f"{cyc}.{e} roll ending[{m}] = beginning[{m + 1}]", b["ending"][m], b["beginning"][m + 1])
                 chk(f"{cyc}.{e}.liquidity[{m}] = ending + headroom", b["liquidity"][m], b["ending"][m] + b["headroom"][m])
-            chk(f"{e} opening cash identical in prior and current", data["prior"][e]["beginning"][0], data["current"][e]["beginning"][0])
+            if not budget_only:
+                chk(f"{e} opening cash identical in prior and current", data["prior"][e]["beginning"][0], data["current"][e]["beginning"][0])
         for k in ALL_KEYS:
             if k in ("floor", "headroom"):
                 continue
@@ -237,8 +252,8 @@ def validate_payload(data: Dict[str, Any], strict_reconciliation: bool = True) -
         for m in range(N_MONTHS):
             chk(f"{cyc}.Consolidated.intercompany[{m}] nets to 0", book["Consolidated"]["intercompany"][m], 0.0)
 
-    # variance bridge: prior ending + cumulative driver variances = current ending
-    for e in ENTITIES:
+    # variance bridge: prior ending + cumulative driver variances = current ending (vs-prior payloads only)
+    for e in ENTITIES if not budget_only else ():
         for last in range(N_MONTHS):
             cum = sum(data["current"][e][k][m] - data["prior"][e][k][m] for k in FLOW_KEYS for m in range(last + 1))
             chk(f"bridge {e} month {last}: prior ending + cumulative variances = current ending",
